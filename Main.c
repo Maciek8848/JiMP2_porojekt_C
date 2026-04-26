@@ -30,61 +30,56 @@ void loadGraphFromFile(char* filename, struct Graph* graph){
         return;
     }
     
-    // Pierwsze przejście - policz krawędzie i wierzchołki
     char nameBuf[100];
-    int nodeA, nodeB, maxNode = -1;
-    float weight;
+    int nodeA, nodeB, weight;
+    struct Edge* tempEdges = (struct Edge*)malloc(100 * sizeof(struct Edge));
+    int tempCapacity = 100;
     int edgeCount = 0;
+    int maxNode = -1;
     
+    // Wczytaj wszystkie krawędzie
     while (fscanf(file, "%s %d %d %f", nameBuf, &nodeA, &nodeB, &weight) == 4) {
-        nodeA--; nodeB--;  // Zmień indeksowanie z 1 na 0
-        edgeCount++;
+        nodeA--; nodeB--;
+        
+        if (edgeCount >= tempCapacity) {
+            tempCapacity *= 2;
+            tempEdges = (struct Edge*)realloc(tempEdges, tempCapacity * sizeof(struct Edge));
+        }
+        
+        tempEdges[edgeCount].name = (char*)malloc(strlen(nameBuf) + 1);
+        strcpy(tempEdges[edgeCount].name, nameBuf);
+        tempEdges[edgeCount].weight = weight;
+        tempEdges[edgeCount].A = nodeA;
+        tempEdges[edgeCount].B = nodeB;
+        
         if (nodeA > maxNode) maxNode = nodeA;
         if (nodeB > maxNode) maxNode = nodeB;
+        
+        printf("Nazwa: %s, A: %d, B: %d, Waga: %f\n", nameBuf, nodeA+1, nodeB+1, weight);
+        edgeCount++;
     }
     
-    if (edgeCount == 0 || maxNode < 0) {
-        printf("Plik jest pusty lub ma złą formatę\n");
-        fclose(file);
-        return;
-    }
+    fclose(file);
     
-    // Zainicjuj graf
+    // Teraz alokuj strukturę grafu na podstawie wczytanych danych
     graph->numVertices = maxNode + 1;
     graph->vertices = (struct Vertex*)malloc(graph->numVertices * sizeof(struct Vertex));
-    if (graph->vertices == NULL) {
-        printf("Błąd alokacji pamięci\n");
-        fclose(file);
-        return;
-    }
     
-    // Zainicjuj wierzchołki
     for (int i = 0; i < graph->numVertices; i++) {
         graph->vertices[i].name = '0' + (i < 10 ? i : 'A' + i - 10);
         graph->vertices[i].numEdges = 0;
         graph->vertices[i].edges = (struct Edge*)malloc(edgeCount * sizeof(struct Edge));
     }
     
-    // Drugie przejście - wczytaj krawędzie
-    rewind(file);
-    while (fscanf(file, "%s %d %d %f", nameBuf, &nodeA, &nodeB, &weight) == 4) {
-        nodeA--; nodeB--;  // Zmień indeksowanie z 1 na 0
-        if (nodeA >= 0 && nodeA < graph->numVertices) {
-            struct Edge newEdge;
-            newEdge.name = (char*)malloc(strlen(nameBuf) + 1);
-            strcpy(newEdge.name, nameBuf);
-            newEdge.weight = weight;
-            newEdge.A = nodeA;
-            newEdge.B = nodeB;
-            
-            graph->vertices[nodeA].edges[graph->vertices[nodeA].numEdges] = newEdge;
-            graph->vertices[nodeA].numEdges++;
-            
-            printf("Nazwa: %s, A: %d, B: %d, Waga: %f\n", nameBuf, nodeA+1, nodeB+1, weight);
-        }
+    // Przypisz krawędzie do wierzchołków
+    for (int i = 0; i < edgeCount; i++) {
+        int idx = tempEdges[i].A;
+        graph->vertices[idx].edges[graph->vertices[idx].numEdges] = tempEdges[i];
+        graph->vertices[idx].numEdges++;
     }
+    
+    free(tempEdges);
     printf("Wczytano %d wierzchołków\n", graph->numVertices);
-    fclose(file);
 }
     
 
@@ -102,11 +97,6 @@ void freeGraph(struct Graph* graph) {
 int main() {
     struct Graph graph = {NULL, 0};
     loadGraphFromFile("input.txt", &graph);
-    
-    printf("\n--- Wierzchołki ---\n");
-    for (int i = 0; i < graph.numVertices; i++) {
-        printf("Wierzchołek %d: %d krawędzi\n", i, graph.vertices[i].numEdges);
-    }
     
     freeGraph(&graph);
     return 0;
