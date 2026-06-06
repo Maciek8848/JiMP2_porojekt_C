@@ -2,7 +2,7 @@
 
 Graph* read_graph(const char *filename) {
     FILE *f = fopen(filename, "r");
-    if (!f) {
+    if (f == NULL) {
         printf("nie mozna otworzyc %s\n", filename);
         return NULL;
     }
@@ -18,14 +18,15 @@ Graph* read_graph(const char *filename) {
     }
     char line[512];
     while (fgets(line, sizeof(line), f)) {
-        if (line[0] == '\n') continue;
         char edge_name[256];
         int from, to;
         double weight;
 
         int result = sscanf(line, "%s %d %d %lf", edge_name, &from, &to, &weight);
-        if (result != 4) continue;
-
+        if (result < 4) {
+            printf("Nieprawidlowy format linii: %s\n", line);
+            continue;
+        }
         if (vertex_map[from] == -1) {
             vertex_map[from] = g->num_vertices;
             g->vertices[g->num_vertices].id = from;
@@ -81,7 +82,7 @@ void fruchterman_reingold(Graph *g, int iterations, double k) {
             for (int j = i + 1; j < g->num_vertices; j++) {
                 double dx = g->vertices[j].x - g->vertices[i].x;
                 double dy = g->vertices[j].y - g->vertices[i].y;
-                double dist = sqrt(dx * dx + dy * dy);
+                double dist = sqrt((dx * dx) + (dy * dy));
 
                 if (dist > 0.001) {
                     double force = -k * k / dist;
@@ -121,7 +122,10 @@ void fruchterman_reingold(Graph *g, int iterations, double k) {
                                g->vertices[i].fy * g->vertices[i].fy);
 
             if (dist > 0.001) {
-                double step = (dist < t) ? dist : t; 
+            double step = dist;
+            if (step > t) {
+                step = t;
+            } 
                 g->vertices[i].x += (g->vertices[i].fx / dist) * step;
                 g->vertices[i].y += (g->vertices[i].fy / dist) * step;
             }
@@ -161,8 +165,8 @@ void tutte_embedding(Graph *g, int iterations) {
     int is_boundary[MAX_VERTICES] = {0};
 
     
-    for (int i = 0; i < num_boundary; i++) {//okrąg
-        double angle = 2.0 * M_PI * i / num_boundary;
+    for (int i = 0; i < num_boundary; i++) {
+        double angle = 2.0 * 3.14 * i / num_boundary;
         g->vertices[i].x = cos(angle);
         g->vertices[i].y = sin(angle);
         is_boundary[i] = 1;

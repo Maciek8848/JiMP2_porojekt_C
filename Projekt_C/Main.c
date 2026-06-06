@@ -1,21 +1,18 @@
 #include "algorytmy.h"
 
 void print_help() {
-    printf("Wizualizacja grafow - Fruchterman-Reingold i Tutte Embedding\n\n");
     printf("Uzycie:\n");
-    printf("  ./graph_viz -i <plik_wejsciowy> -o <plik_wyjsciowy> -a <algorytm> [opcje]\n\n");
+    printf("  ./graph -i <plik_wejsciowy> -o <plik_wyjsciowy> -a <algorytm> [opcje]\n\n");
     printf("Wymagane argumenty:\n");
-    printf("  -i <plik>        Plik wejsciowy z grafem (format: nazwa_krawedzi wierzcholek_A wierzcholek_B waga)\n");
-    printf("  -o <plik>        Plik wyjsciowy (wynik layoutu)\n");
+    printf("  -i <plik>        Plik wejsciowy z grafem\n");
+    printf("  -o <plik>        Plik wyjsciowy\n");
     printf("  -a <algorytm>    Algorytm: 'fr' - Fruchterman-Reingold lub 'tu' - Tutte Embedding\n\n");
     printf("Opcje:\n");
     printf("  -f <format>      Format wyjscia: 'text' (domyslnie) lub 'binary'\n");
-    printf("  -iter <liczba>   Liczba iteracji (dla FR domyslnie 300, dla TU domyslnie 100)\n");
-    printf("  -k <stala>       Stala k (tylko FR, domyslnie 2.0)\n");
+    printf("  -iter <liczba>   Liczba iteracji\n");
+    printf("  -k <stala>       Stala k (tylko FR)\n");
     printf("  -h               Wyswietl pomoc\n\n");
-    printf("Przyklady:\n");
-    printf("  ./graph_viz -i graf.txt -o wynik.txt -a fr -f text -iter 500 -k 1.5\n");
-    printf("  ./graph_viz -i graf.txt -o wynik.bin -a tu -f binary -iter 200\n");
+
 }
 
 int main(int argc, char *argv[]) {

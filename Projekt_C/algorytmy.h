@@ -6,10 +6,6 @@
 #include <math.h>
 #include <string.h>
 
-// Definicja liczby PI na wypadek, gdyby kompilator jej nie posiadał
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 #define MAX_VERTICES 1000
 #define MAX_EDGES 5000
