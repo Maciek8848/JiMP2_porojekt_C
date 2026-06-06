@@ -1,25 +1,38 @@
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.nio.*;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 public class GraphVisualizer extends JFrame {
     private GraphPanel graphPanel;
 
+    private File currentGraphFile;
+    private AlgorithmPanel algorithmPanel;
+
     public GraphVisualizer() {
         setTitle("Wizualizacja Grafu");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1000, 600);
+        setSize(1200, 700);
         setLocationRelativeTo(null);
 
         JMenuBar menuBar = new JMenuBar();
         JMenu fileMenu = new JMenu("Plik");
-        JMenuItem loadButton = new JMenuItem("Wczytaj graf");
-        loadButton.addActionListener(e -> loadGraph());
+        JMenuItem loadFileButton = new JMenuItem("Wczytaj plik");
+        loadFileButton.addActionListener(e -> loadGraphFile());
+        JMenuItem loadTextButton = new JMenuItem("Wczytaj graf tekstowy");
+        loadTextButton.addActionListener(e -> loadGraph());
+        JMenuItem loadBinaryButton = new JMenuItem("Wczytaj graf binarny");
+        loadBinaryButton.addActionListener(e -> loadGraphBinary());
         JMenuItem saveButton = new JMenuItem("Zapisz jako PNG");
         saveButton.addActionListener(e -> saveGraph());
-        fileMenu.add(loadButton);
+        fileMenu.add(loadFileButton);
+        fileMenu.addSeparator();
+        fileMenu.add(loadTextButton);
+        fileMenu.add(loadBinaryButton);
         fileMenu.addSeparator();
         fileMenu.add(saveButton);
         menuBar.add(fileMenu);
@@ -28,17 +41,38 @@ public class GraphVisualizer extends JFrame {
         JPanel mainPanel = new JPanel(new GridLayout(1, 2, 10, 10));
         graphPanel = new GraphPanel();
         mainPanel.add(graphPanel);
-        mainPanel.add(new JPanel());
-        mainPanel.getComponent(1).setBackground(new Color(200, 200, 200));
+        
+        algorithmPanel = new AlgorithmPanel(this, graphPanel);
+        mainPanel.add(algorithmPanel);
 
         add(mainPanel);
         setVisible(true);
+    }
+
+    private void loadGraphFile() {
+        JFileChooser fileChooser = new JFileChooser(".");
+        if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            currentGraphFile = fileChooser.getSelectedFile();
+            graphPanel.loadGraph(currentGraphFile);
+            algorithmPanel.setLoadedFile(currentGraphFile);
+        }
+    }
+
+    public File getCurrentGraphFile() {
+        return currentGraphFile;
     }
 
     private void loadGraph() {
         JFileChooser fileChooser = new JFileChooser(".");
         if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             graphPanel.loadGraph(fileChooser.getSelectedFile());
+        }
+    }
+
+    private void loadGraphBinary() {
+        JFileChooser fileChooser = new JFileChooser(".");
+        if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            graphPanel.loadGraphBinary(fileChooser.getSelectedFile());
         }
     }
 
@@ -58,6 +92,73 @@ public class GraphVisualizer extends JFrame {
 class GraphPanel extends JPanel {
     private Map<Integer, Point2D> points = new HashMap<>();
     private java.util.List<Edge> edges = new ArrayList<>();
+
+    public void loadGraphBinary(File file) {
+        points.clear();
+        edges.clear();
+
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            byte[] buffer = new byte[4];
+            
+            // Read vertices count (little-endian)
+            raf.readFully(buffer);
+            int vertexCount = java.nio.ByteBuffer.wrap(buffer).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt();
+            System.out.println("Wierzchołki: " + vertexCount);
+            
+            for (int i = 0; i < vertexCount; i++) {
+                // Read id (int, little-endian)
+                raf.readFully(buffer);
+                int id = java.nio.ByteBuffer.wrap(buffer).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt();
+                
+                // Read x (double, little-endian)
+                byte[] dbuf = new byte[8];
+                raf.readFully(dbuf);
+                double x = java.nio.ByteBuffer.wrap(dbuf).order(java.nio.ByteOrder.LITTLE_ENDIAN).getDouble();
+                
+                // Read y (double, little-endian)
+                raf.readFully(dbuf);
+                double y = java.nio.ByteBuffer.wrap(dbuf).order(java.nio.ByteOrder.LITTLE_ENDIAN).getDouble();
+                
+                points.put(id, new Point2D(x, y));
+                if (i < 3) System.out.println("  V" + i + ": id=" + id + ", (" + x + ", " + y + ")");
+            }
+
+            // Read edges count (little-endian)
+            raf.readFully(buffer);
+            int edgeCount = java.nio.ByteBuffer.wrap(buffer).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt();
+            System.out.println("Krawędzie: " + edgeCount);
+            
+            byte[] nameBuf = new byte[256];
+            byte[] dbuf = new byte[8];
+            
+            for (int i = 0; i < edgeCount; i++) {
+                // Skip 256-byte edge name
+                raf.readFully(nameBuf);
+                
+                // Read fromId (int, little-endian)
+                raf.readFully(buffer);
+                int fromId = java.nio.ByteBuffer.wrap(buffer).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt();
+                
+                // Read toId (int, little-endian)
+                raf.readFully(buffer);
+                int toId = java.nio.ByteBuffer.wrap(buffer).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt();
+                
+                // Read weight (double, little-endian)
+                raf.readFully(dbuf);
+                double weight = java.nio.ByteBuffer.wrap(dbuf).order(java.nio.ByteOrder.LITTLE_ENDIAN).getDouble();
+                
+                edges.add(new Edge(fromId, toId));
+                if (i < 3) System.out.println("  E" + i + ": " + fromId + " -> " + toId + " (weight=" + weight + ")");
+            }
+            System.out.println("Wczytano pomyślnie!");
+        } catch (IOException e) {
+            System.out.println("ERROR: " + e.getMessage());
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Błąd czytania pliku binarnego: " + e.getMessage());
+        }
+
+        repaint();
+    }
 
     public void loadGraph(File file) {
         points.clear();
