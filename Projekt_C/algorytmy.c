@@ -246,6 +246,17 @@ void write_output_text(Graph *g, const char *filename) {
                 g->vertices[i].y);
     }
 
+    fprintf(f, "# edges %d\n", g->num_edges);
+    for (int i = 0; i < g->num_edges; i++) {
+        int from_id = g->vertices[g->edges[i].from].id;
+        int to_id = g->vertices[g->edges[i].to].id;
+        fprintf(f, "%s %d %d %.6f\n",
+                g->edges[i].name,
+                from_id,
+                to_id,
+                g->edges[i].weight);
+    }
+
     fclose(f);
     printf("Wynik zapisany do: %s\n", filename);
 }
@@ -264,6 +275,16 @@ void write_output_binary(Graph *g, const char *filename) {
         fwrite(&g->vertices[i].id, sizeof(int), 1, f);
         fwrite(&g->vertices[i].x, sizeof(double), 1, f);
         fwrite(&g->vertices[i].y, sizeof(double), 1, f);
+    }
+
+    fwrite(&g->num_edges, sizeof(int), 1, f);
+    for (int i = 0; i < g->num_edges; i++) {
+        fwrite(g->edges[i].name, sizeof(char), sizeof(g->edges[i].name), f);
+        int from_id = g->vertices[g->edges[i].from].id;
+        int to_id = g->vertices[g->edges[i].to].id;
+        fwrite(&from_id, sizeof(int), 1, f);
+        fwrite(&to_id, sizeof(int), 1, f);
+        fwrite(&g->edges[i].weight, sizeof(double), 1, f);
     }
 
     fclose(f);
